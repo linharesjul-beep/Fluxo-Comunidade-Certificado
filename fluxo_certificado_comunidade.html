@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxo — Certificado e Entrada na Comunidade</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f5f3;
+    color: #1a1a18;
+    padding: 32px 16px 48px;
+    min-height: 100vh;
+  }
+  .page { max-width: 640px; margin: 0 auto; }
+  .page-header { text-align: center; margin-bottom: 28px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; color: #1a1a18; margin-bottom: 6px; }
+  .page-header p { font-size: 13px; color: #73726c; }
+
+  /* Responsáveis */
+  .resp-row { display: flex; gap: 10px; width: 100%; margin-bottom: 6px; }
+  .resp-card {
+    flex: 1; border-radius: 10px; padding: 10px 14px;
+    font-size: 12.5px; text-align: center; border: 1px solid;
+  }
+  .resp-card .name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+  .resp-card .role { font-size: 11.5px; opacity: .8; }
+  .resp-ju   { background: #E1F5EE; border-color: #5DCAA5; color: #085041; }
+  .resp-lari { background: #EEEDFE; border-color: #AFA9EC; color: #26215C; }
+
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+
+  .arrow { display: flex; justify-content: center; align-items: center; height: 28px; color: #888780; font-size: 20px; line-height: 1; }
+
+  .node { width: 100%; border-radius: 12px; padding: 14px 20px; }
+  .node-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .badge {
+    width: 27px; height: 27px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0; color: #fff;
+  }
+  .node-title { font-size: 14px; font-weight: 600; }
+
+  /* responsável tag inline */
+  .resp-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 600; border-radius: 20px;
+    padding: 2px 8px; margin-left: 8px; vertical-align: middle;
+    border: 1px solid; opacity: .9;
+  }
+  .tag-ju   { background: #E1F5EE; color: #085041; border-color: #5DCAA5; }
+  .tag-lari { background: #EEEDFE; color: #26215C; border-color: #AFA9EC; }
+
+  .node-sub { font-size: 12.5px; line-height: 1.6; padding-left: 37px; color: inherit; opacity: .85; }
+  .node-sub a { color: inherit; text-underline-offset: 2px; }
+  .node-sub a:hover { opacity: .75; }
+  .actions { margin-top: 8px; padding-left: 37px; display: flex; flex-direction: column; gap: 4px; }
+  .action { font-size: 12.5px; line-height: 1.55; display: flex; align-items: flex-start; gap: 6px; opacity: .85; }
+  .action a { color: inherit; }
+  .action::before { content: "›"; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+  /* colors */
+  .n-teal   { background: #E1F5EE; border: 1px solid #5DCAA5; }
+  .n-teal   .badge { background: #1D9E75; }
+  .n-teal   .node-title { color: #085041; }
+  .n-teal   .node-sub, .n-teal   .action { color: #0F6E56; }
+
+  .n-blue   { background: #E6F1FB; border: 1px solid #85B7EB; }
+  .n-blue   .badge { background: #185FA5; }
+  .n-blue   .node-title { color: #042C53; }
+  .n-blue   .node-sub, .n-blue   .action { color: #0C447C; }
+
+  .n-purple { background: #EEEDFE; border: 1px solid #AFA9EC; }
+  .n-purple .badge { background: #534AB7; }
+  .n-purple .node-title { color: #26215C; }
+  .n-purple .node-sub, .n-purple .action { color: #3C3489; }
+
+  .n-amber  { background: #FAEEDA; border: 1px solid #EF9F27; }
+  .n-amber  .badge { background: #BA7517; }
+  .n-amber  .node-title { color: #412402; }
+  .n-amber  .node-sub, .n-amber  .action { color: #633806; }
+
+  .n-green  { background: #EAF3DE; border: 1px solid #97C459; }
+  .n-green  .badge { background: #3B6D11; }
+  .n-green  .node-title { color: #173404; }
+  .n-green  .node-sub, .n-green  .action { color: #27500A; }
+
+  .n-coral  { background: #FAECE7; border: 1px solid #F0997B; }
+  .n-coral  .badge { background: #993C1D; }
+  .n-coral  .node-title { color: #4A1B0C; }
+  .n-coral  .node-sub, .n-coral  .action { color: #712B13; }
+
+  /* decision split */
+  .decision-row { display: flex; gap: 12px; width: 100%; }
+  .decision-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .branch-label { font-size: 11.5px; font-weight: 600; border-radius: 7px; padding: 5px 10px; text-align: center; }
+  .label-yes { background: #EAF3DE; color: #3B6D11; border: 1px solid #97C459; }
+  .label-no  { background: #FAECE7; color: #993C1D; border: 1px solid #F0997B; }
+
+  /* expandable */
+  details { margin-top: 10px; }
+  summary { font-size: 12px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 5px; opacity: .75; }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary .arr-icon { transform: rotate(90deg); }
+  .arr-icon { display: inline-block; transition: transform .2s; font-style: normal; }
+  .msg-box { margin-top: 8px; background: rgba(0,0,0,.06); border-radius: 8px; padding: 12px 14px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; font-family: inherit; }
+  .msg-box a { color: inherit; }
+
+  /* cronograma */
+  .cronograma {
+    width: 100%; margin-top: 28px;
+    border-radius: 12px; border: 1px solid #d3d1c7;
+    background: #fff; overflow: hidden;
+  }
+  .crono-header {
+    background: #19018D; color: #fff;
+    padding: 12px 18px; font-size: 13px; font-weight: 600;
+  }
+  .crono-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid #f0ede6;
+  }
+  .crono-item:last-child { border-bottom: none; }
+  .crono-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+  }
+  .crono-label { font-size: 12px; font-weight: 600; color: #3d3d3a; margin-bottom: 2px; }
+  .crono-desc  { font-size: 12px; color: #73726c; line-height: 1.5; }
+  .crono-prev {
+    background: #FAEEDA; border: 1px dashed #EF9F27;
+    border-radius: 10px; padding: 12px 18px; margin-top: 10px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .crono-prev-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .crono-prev-title { font-size: 12px; font-weight: 700; color: #412402; margin-bottom: 3px; }
+  .crono-prev-desc  { font-size: 12px; color: #633806; line-height: 1.5; }
+
+  footer { text-align: center; margin-top: 28px; font-size: 11px; color: #b4b2a9; }
+
+  @media (max-width: 480px) {
+    .decision-row { flex-direction: column; }
+    .node-sub, .action { font-size: 12px; }
+    .resp-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <h1>Certificado e Entrada na Comunidade</h1>
+    <p>Fluxo de comunicação — Con Renda Extra</p>
+  </div>
+
+  <!-- Responsáveis -->
+  <div class="resp-row">
+    <div class="resp-card resp-ju">
+      <div class="name">Ju</div>
+      <div class="role">Envio das mensagens diárias</div>
+    </div>
+    <div class="resp-card resp-lari">
+      <div class="name">Lari</div>
+      <div class="role">Certificados, comunidade e acompanhamento</div>
+    </div>
+  </div>
+
+  <div class="flow">
+
+    <div class="arrow">↓</div>
+
+    <!-- Etapa 1 — Ju -->
+    <div class="node n-teal">
+      <div class="node-header">
+        <div class="badge">1</div>
+        <div class="node-title">
+          Grupo de Boas-vindas — envios diários
+          <span class="resp-tag tag-ju">Ju</span>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="action">Enviar 2 mensagens por dia no grupo, conforme cronograma definido</div>
+        <div class="action">Aguardar o usuário concluir a jornada e solicitar o certificado</div>
+      </div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <!-- Etapa 2 — Lari -->
+    <div class="node n-blue">
+      <div class="node-header">
+        <div class="badge">2</div>
+        <div class="node-title">
+          Verificar solicitações de certificado
+          <span class="resp-tag tag-lari">Lari</span>
+        </div>
+      </div>
+      <div class="node-sub">
+        Acompanhar diariamente a planilha de solicitações:<br><br>
+        <a href="https://docs.google.com/spreadsheets/d/1BjQ_fpJL6QwSHPL_OI-SyqVJxRECErGREwiCgfWlj7w/edit?resourcekey=&gid=1141780663#gid=1141780663" target="_blank">
+          📊 Abrir planilha de solicitações →
+        </a>
+      </div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <!-- Etapa 3 — Lari -->
+    <div class="node n-purple">
+      <div class="node-header">
+        <div class="badge">3</div>
+        <div class="node-title">
+          Gerar o certificado no Figma
+          <span class="resp-tag tag-lari">Lari</span>
+        </div>
+      </div>
+      <div class="node-sub">
+        Acessar o modelo e personalizar com os dados do usuário:<br><br>
+        <a href="https://www.figma.com/design/ee8mIj8mAnBkzdMSa9iJ43/Sem-t%C3%ADtulo?node-id=100-9&t=bQQWtZIJ1IwMyP0r-0" target="_blank">
+          🎨 Abrir modelo no Figma →
+        </a>
+      </div>
+      <div class="actions">
+        <div class="action">Prazo: enviar em até <strong>24 horas</strong> após a solicitação</div>
+        <div class="action">Preferência: envio no período da manhã</div>
+      </div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <!-- Etapa 4 — Lari -->
+    <div class="node n-amber">
+      <div class="node-header">
+        <div class="badge">4</div>
+        <div class="node-title">
+          Enviar certificado + mensagem + link da comunidade
+          <span class="resp-tag tag-lari">Lari</span>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="action">✅ Certificado personalizado gerado no Figma</div>
+        <div class="action">✅ Mensagem de parabéns (ver modelo abaixo)</div>
+        <div class="action">✅ Link da Comunidade: <a href="https://chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7" target="_blank">chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7 →</a></div>
+        <div class="action">✅ App iPhone: <a href="https://apps.apple.com/br/app/con-renda-extra/id6753694830" target="_blank">App Store →</a> &nbsp;|&nbsp; Android: <a href="https://play.google.com/store/apps/details?id=com.converta.rendaextra" target="_blank">Play Store →</a></div>
+      </div>
+      <details>
+        <summary><i class="arr-icon">▸</i> Ver modelo da mensagem de envio</summary>
+        <div class="msg-box">🎉 Parabéns! Seu certificado já está disponível! 💙
+
+Você concluiu o curso e agora está pronta para começar a ganhar sua renda extra.
+
+Para receber materiais prontos, treinamentos, novidades e oportunidades exclusivas, entre agora na nossa Comunidade Oficial:
+👉 <a href="https://chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7" target="_blank">https://chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7</a>
+
+E o mais importante: não espere! Baixe o app e comece hoje mesmo:
+🍎 iPhone <a href="https://apps.apple.com/br/app/con-renda-extra/id6753694830" target="_blank">https://apps.apple.com/br/app/con-renda-extra/id6753694830</a>
+🤖 Android <a href="https://play.google.com/store/apps/details?id=com.converta.rendaextra" target="_blank">https://play.google.com/store/apps/details?id=com.converta.rendaextra</a>
+
+Sua próxima venda pode começar agora. 🚀</div>
+      </details>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <!-- Etapa 5 — Lari -->
+    <div class="node n-blue" style="text-align:center">
+      <div class="node-header" style="justify-content:center">
+        <div class="badge">5</div>
+        <div class="node-title">
+          No dia seguinte: o usuário entrou na comunidade?
+          <span class="resp-tag tag-lari">Lari</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <!-- Decisão -->
+    <div class="decision-row">
+
+      <div class="decision-col">
+        <div class="branch-label label-yes">✅ Sim, entrou</div>
+        <div class="node n-green" style="height:100%">
+          <div class="node-header">
+            <div class="badge">✓</div>
+            <div class="node-title">Nenhuma ação necessária</div>
+          </div>
+          <div class="node-sub">Processo concluído com sucesso! 🎉</div>
+        </div>
+      </div>
+
+      <div class="decision-col">
+        <div class="branch-label label-no">❌ Não entrou</div>
+        <div class="node n-coral" style="height:100%">
+          <div class="node-header">
+            <div class="badge" style="background:#993C1D">!</div>
+            <div class="node-title">
+              Enviar mensagem de reforço
+              <span class="resp-tag tag-lari">Lari</span>
+            </div>
+          </div>
+          <div class="node-sub">Lembrar o usuário e reenviar o link da comunidade.</div>
+          <details>
+            <summary style="margin-top:8px"><i class="arr-icon">▸</i> Ver modelo da mensagem</summary>
+            <div class="msg-box">Olá, [Nome]! 😊
+
+Percebemos que você ainda não entrou na nossa Comunidade Oficial.
+
+Lá você terá acesso a treinamentos, materiais prontos para divulgação, novidades e oportunidades exclusivas para começar a fazer sua renda extra.
+
+👉 Entre agora: <a href="https://chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7" target="_blank">https://chat.whatsapp.com/LgKtSs19uci6reIO8Dydl7</a>
+
+Estamos te esperando! 🚀💙</div>
+          </details>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Cronograma -->
+  <div class="cronograma">
+    <div class="crono-header">📅 Cronograma do Processo</div>
+    <div class="crono-item">
+      <div class="crono-dot" style="background:#1D9E75"></div>
+      <div>
+        <div class="crono-label">Diário — Ju</div>
+        <div class="crono-desc">Envio de 2 mensagens no Grupo de Boas-vindas conforme cronograma</div>
+      </div>
+    </div>
+    <div class="crono-item">
+      <div class="crono-dot" style="background:#534AB7"></div>
+      <div>
+        <div class="crono-label">Diário — Lari</div>
+        <div class="crono-desc">Verificar planilha de solicitações de certificado</div>
+      </div>
+    </div>
+    <div class="crono-item">
+      <div class="crono-dot" style="background:#BA7517"></div>
+      <div>
+        <div class="crono-label">Em até 24h após solicitação — Lari</div>
+        <div class="crono-desc">Gerar e enviar o certificado (preferencialmente pela manhã) + link da comunidade</div>
+      </div>
+    </div>
+    <div class="crono-item">
+      <div class="crono-dot" style="background:#185FA5"></div>
+      <div>
+        <div class="crono-label">Dia seguinte ao envio — Lari</div>
+        <div class="crono-desc">Verificar entrada na comunidade. Se não entrou, enviar mensagem de reforço</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Previsão Julho -->
+  <div class="crono-prev">
+    <div class="crono-prev-icon">🗓️</div>
+    <div>
+      <div class="crono-prev-title">Previsto para Julho</div>
+      <div class="crono-prev-desc">Refatoração das mensagens diárias + gravação de novos vídeos</div>
+    </div>
+  </div>
+
+  <footer>Con Renda Extra · Fluxo interno de operação</footer>
+
+</div>
+</body>
+</html>
